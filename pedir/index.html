@@ -8,6 +8,8 @@
 <meta property="og:url" content="https://adgastronomia.com.br/pedir/">
 <meta property="og:image" content="https://adgastronomia.com.br/assets/previa/pedir.jpg">
 <link rel="icon" href="../assets/favicon.png">
+<!-- cardapio.js traz o prazo de encomendas (config.prazo), o mesmo da página principal. É lido no script do fim da página. -->
+<script src="../cardapio.js"></script>
 <style>
 *{box-sizing:border-box;margin:0}
 body{min-height:100vh;display:grid;place-items:center;background:radial-gradient(110% 85% at 50% 35%,#6A1A2A 0,#570F1C 50%,#3A0A13 100%);color:#F4ECE0;font:17px/1.5 system-ui,-apple-system,sans-serif;text-align:center;padding:24px 16px}
@@ -48,5 +50,13 @@ document.getElementById("zap").href=url;
 if(pratos[pr]){document.getElementById("msg").textContent="Encomende "+pratos[pr]+" direto com a Adriana, ou veja antes o cardápio completo com os preços.";}
 if(pratos[pr]){var ft=document.getElementById("foto");ft.src="../assets/previa/"+pr+".jpg";ft.alt=pratos[pr].replace(/^(o|a) /,"")+" (imagem ilustrativa)";}
 document.getElementById("site").href="../"+(/^ceia-|^grande-mesa$/.test(pr)?"#kits":"#cardapio");
+// As encomendas encerram em config.prazo do cardapio.js (AAAA-MM-DD) às 23:59:59 no horário de Belém (-03:00): a mesma regra da página principal.
+// Passou disso, sai o convite para encomendar e fica o aviso; o botão do WhatsApp continua, só como contato, sem a mensagem de encomenda.
+// Com um prazo futuro no cardapio.js, tudo volta sozinho. Sem prazo, ou se o cardapio.js não carregar, a página fica como era.
+var encerrou=function(prazo,agora){return /^\d{4}-\d{2}-\d{2}$/.test(prazo||"")&&agora>new Date(prazo+"T23:59:59-03:00");};
+if(encerrou(((window.CARDAPIO||{}).config||{}).prazo,new Date())){
+ document.getElementById("msg").textContent="Encomendas de Natal encerradas.";
+ var botao=document.getElementById("zap");botao.href=url.split("?")[0];botao.textContent="Falar com a Adriana no WhatsApp";
+}
 </script>
 </body></html>

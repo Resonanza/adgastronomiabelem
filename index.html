@@ -195,6 +195,11 @@ input,select,textarea{font:400 16px Jost,sans-serif;padding:12px 14px;border:1px
 select option{color:var(--ink)}
 textarea{min-height:84px;resize:vertical}
 .err{color:#FFC9B8;font-size:14px;min-height:1.2em}
+/* Prazo de encomendas vencido (CFG.prazo, da planilha): some o que monta ou envia pedido, com a instrução de como pedir, e aparece o aviso.
+   Os links de contato pelo WhatsApp (botão verde, "Falar com a Adriana", rodapé) continuam. */
+.fim{font:500 clamp(24px,3vw,32px)/1.2 "Cormorant Garamond",serif;color:var(--gold);margin-top:26px}
+.encerrado :is(.qty,.zapbtn,.acoes,.nopedido,.summary,#f,nav .btn,.ctas [href="#cardapio"],.menu-head p,#encomenda .lead){display:none}
+.encerrado .item.on{background:none}
 
 /* sticky bar */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--deep);color:var(--cream);border-top:1px solid var(--gold);padding:12px max(5vw,16px) calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center;gap:14px;transform:translateY(110%);transition:transform .3s}
@@ -267,6 +272,7 @@ footer a:hover{color:var(--gold)}
    <p class="kicker">Natal <span data-c="ano">2026</span> · Belém</p>
    <h1>A ceia mais bonita de Belém, servida na sua mesa.</h1>
    <p class="lead">Pratos de alta cozinha feitos sob encomenda e entregues prontos para servir. Você recebe a família. A cozinha fica com a gente.</p>
+   <p class="fim" hidden>Encomendas de Natal encerradas.</p>
    <div class="ctas">
     <a class="btn gold" href="#cardapio">Montar minha ceia</a>
     <a class="btn line" id="btnkits" href="#kits">Ver ceias completas</a>
@@ -358,6 +364,7 @@ footer a:hover{color:var(--gold)}
  <div class="wrap">
   <div>
    <h2 id="to">Sua encomenda</h2>
+   <p class="fim" hidden>Encomendas de Natal encerradas.</p>
    <p class="lead muted" style="margin-top:12px">Preencha os dados e enviamos tudo pronto para o nosso WhatsApp. A reserva só é confirmada após a nossa resposta.</p>
    <div class="summary" aria-live="polite">
     <div id="sumlist"></div>
@@ -407,6 +414,10 @@ const WHATS_TXT = TX.whatsapp || '(91) 90000-0000';
 const ZAP_OK = !!WHATSAPP && WHATSAPP !== '5591900000000'; // número de exemplo = encomendas ainda fechadas
 const NATAL = new Date(CFG.ceia || '2026-12-24T20:00:00-03:00');
 const MINIMO = CFG.minimo ?? 450;
+/* As encomendas encerram em CFG.prazo (AAAA-MM-DD, vem da planilha) às 23:59:59 no horário de Belém (-03:00).
+   Passou disso, o site mostra o aviso e deixa de montar e enviar pedido. Com um prazo futuro na planilha, tudo volta sozinho. */
+const encerrou = (prazo, agora) => /^\d{4}-\d{2}-\d{2}$/.test(prazo || '') && agora > new Date(prazo + 'T23:59:59-03:00');
+const ENCERRADO = encerrou(CFG.prazo, new Date());
 /* Acompanhamentos não são vendidos à parte: cada prato já vem com o seu, na linha "Já vem com" (decisão do Vinícius, 01/12).
    A categoria continua em cardapio.js para as contas e as ceias; o site não a mostra. */
 const MENU = (C.menu || []).filter(c => c.cat !== 'Acompanhamentos');
@@ -497,7 +508,7 @@ function renderSummary(){
  $('sumtot').textContent = semPreco() ? (t ? brl(t) + ' + a combinar' : 'a combinar') : brl(t);
  $('bartot').textContent = semPreco() ? (t ? brl(t) + ' +' : 'a combinar') : brl(t);
  $('barn').textContent = n + (n===1?' item':' itens') + ' ·';
- $('bar').classList.toggle('show', n>0);
+ $('bar').classList.toggle('show', n>0 && !ENCERRADO);
  try { localStorage.setItem('ad-cart', JSON.stringify(cart)); localStorage.setItem('ad-tam', JSON.stringify(tam)); localStorage.setItem('ad-esc', JSON.stringify(escolha)); } catch(e) {}
 }
 function renderAcomp(){
@@ -553,6 +564,7 @@ $('kitlist').addEventListener('click', e => { const b = e.target.closest('button
 
 $('f').addEventListener('submit', e => {
  e.preventDefault();
+ if (encerrou(CFG.prazo, new Date())) { $('err').textContent = 'Encomendas de Natal encerradas.'; return; }
  if (!ZAP_OK) { $('err').textContent = 'As encomendas pelo WhatsApp abrem em breve.'; return; }
  const nome=$('nome').value.trim(), bairro=$('bairro').value.trim(), t=total();
  const temKit = Object.keys(cart).some(k => k.startsWith('kit'));
@@ -584,6 +596,7 @@ if (!ZAP_OK) {
  $('enviar').textContent = 'Encomendas abrem em breve'; $('enviar').disabled = true;
  $('err').textContent = 'Estamos ativando o WhatsApp de encomendas. Monte sua ceia e volte em breve para enviar.';
 }
+if (ENCERRADO) { document.body.classList.add('encerrado'); document.querySelectorAll('.fim').forEach(el => el.hidden = false); }
 renderTabs(); all3();
 if (!KITS.length) ['kits', 'navkits', 'btnkits'].forEach(id => { const el = $(id); if (el) el.style.display = 'none'; });
 }
